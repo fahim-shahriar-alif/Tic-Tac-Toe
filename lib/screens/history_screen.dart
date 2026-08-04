@@ -29,25 +29,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF2D2D44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: const Color(0xFF1E1E32),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Clear History',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: const Text('Delete all match history?',
-            style: TextStyle(color: Colors.white70)),
+            style:
+                TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: const Text('Delete all match history? This cannot be undone.',
+            style: TextStyle(color: Colors.white60)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+            child:
+                const Text('Cancel', style: TextStyle(color: Colors.white38)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE05C5C),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Delete'),
+            child: const Text('Delete All'),
           ),
         ],
       ),
@@ -61,74 +65,126 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: const Text(
-          'Match History',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.white54),
-            tooltip: 'Clear history',
-            onPressed: _clearHistory,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0F0F1A), Color(0xFF1A1A2E), Color(0xFF16213E)],
           ),
-        ],
-      ),
-      body: FutureBuilder<List<MatchModel>>(
-        future: _matchesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: Color(0xFF4A90D9)),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Failed to load history.\n${snapshot.error}',
-                style: const TextStyle(color: Colors.white54),
-                textAlign: TextAlign.center,
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // App bar
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_rounded,
+                          color: Colors.white70, size: 20),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Match History',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          color: Colors.white38, size: 22),
+                      tooltip: 'Clear history',
+                      onPressed: _clearHistory,
+                    ),
+                  ],
+                ),
               ),
-            );
-          }
 
-          final matches = snapshot.data ?? [];
+              // Body
+              Expanded(
+                child: FutureBuilder<List<MatchModel>>(
+                  future: _matchesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                            color: Color(0xFF4A90D9)),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Text(
+                          'Failed to load history.',
+                          style:
+                              const TextStyle(color: Colors.white54),
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }
 
-          if (matches.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.history, color: Colors.white24, size: 64),
-                  SizedBox(height: 16),
-                  Text(
-                    'No matches yet.\nPlay a game to see history here.',
-                    style: TextStyle(color: Colors.white38, fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                    final matches = snapshot.data ?? [];
+
+                    if (matches.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withAlpha(10),
+                              ),
+                              child: const Icon(Icons.history_rounded,
+                                  color: Colors.white24, size: 40),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No matches yet',
+                              style: TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Play a game to see history here.',
+                              style: TextStyle(
+                                  color: Colors.white30, fontSize: 14),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      onRefresh: () async => _load(),
+                      color: const Color(0xFF4A90D9),
+                      backgroundColor: const Color(0xFF2D2D44),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        itemCount: matches.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) =>
+                            _MatchCard(match: matches[index], index: index),
+                      ),
+                    );
+                  },
+                ),
               ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () async => _load(),
-            color: const Color(0xFF4A90D9),
-            backgroundColor: const Color(0xFF2D2D44),
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              itemCount: matches.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) => _MatchCard(match: matches[index]),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -136,8 +192,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
 class _MatchCard extends StatelessWidget {
   final MatchModel match;
+  final int index;
 
-  const _MatchCard({required this.match});
+  const _MatchCard({required this.match, required this.index});
 
   @override
   Widget build(BuildContext context) {
@@ -154,66 +211,141 @@ class _MatchCard extends StatelessWidget {
             ? const Color(0xFFE05C5C)
             : Colors.white38;
 
-    final dateStr =
-        DateFormat('MMM d, yyyy • h:mm a').format(match.createdAt.toLocal());
+    final dateStr = DateFormat('MMM d, yyyy  •  h:mm a')
+        .format(match.createdAt.toLocal());
 
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(13),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accentColor.withAlpha(77)),
+        color: Colors.white.withAlpha(8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accentColor.withAlpha(60)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Players
-          Row(
-            children: [
-              _PlayerChip(
-                  name: match.player1,
-                  symbol: 'X',
-                  color: const Color(0xFF4A90D9)),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text('vs',
-                    style: TextStyle(color: Colors.white38, fontSize: 13)),
-              ),
-              _PlayerChip(
-                  name: match.player2,
-                  symbol: 'O',
-                  color: const Color(0xFFE05C5C)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Result badge
-          Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: accentColor.withAlpha(38),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: accentColor.withAlpha(100)),
+          // Top section
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Row(
+              children: [
+                // Match number
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: accentColor.withAlpha(25),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: accentColor.withAlpha(80)),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${index + 1}',
+                      style: TextStyle(
+                        color: accentColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Players
+                Expanded(
+                  child: Row(
+                    children: [
+                      _PlayerChip(
+                        name: match.player1,
+                        symbol: 'X',
+                        color: const Color(0xFF4A90D9),
+                        isWinner: match.winner == 'X',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'vs',
+                          style: TextStyle(
+                              color: Colors.white.withAlpha(40),
+                              fontSize: 12),
+                        ),
+                      ),
+                      _PlayerChip(
+                        name: match.player2,
+                        symbol: 'O',
+                        color: const Color(0xFFE05C5C),
+                        isWinner: match.winner == 'O',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            child: Text(
-              isTie
-                  ? 'Tie'
-                  : '${winnerName ?? ''} (${match.winner}) Wins',
-              style: TextStyle(
-                color: accentColor,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
           ),
-          const SizedBox(height: 8),
-          // Mini board
-          _MiniBoardWidget(board: match.board),
-          const SizedBox(height: 8),
-          // Date
-          Text(
-            dateStr,
-            style: const TextStyle(color: Colors.white30, fontSize: 12),
+
+          // Divider
+          Divider(
+              height: 1,
+              color: Colors.white.withAlpha(12),
+              indent: 16,
+              endIndent: 16),
+
+          // Bottom section
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: Row(
+              children: [
+                // Mini board
+                _MiniBoardWidget(board: match.board),
+                const SizedBox(width: 14),
+                // Result + date
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Result badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: accentColor.withAlpha(30),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color: accentColor.withAlpha(80)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isTie ? '🤝' : '🏆',
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                isTie
+                                    ? 'Tie'
+                                    : '${winnerName ?? ''} wins',
+                                style: TextStyle(
+                                  color: accentColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        dateStr,
+                        style: const TextStyle(
+                            color: Colors.white30, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -225,11 +357,13 @@ class _PlayerChip extends StatelessWidget {
   final String name;
   final String symbol;
   final Color color;
+  final bool isWinner;
 
   const _PlayerChip({
     required this.name,
     required this.symbol,
     required this.color,
+    required this.isWinner,
   });
 
   @override
@@ -238,27 +372,35 @@ class _PlayerChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 24,
-          height: 24,
+          width: 22,
+          height: 22,
           decoration: BoxDecoration(
-            color: color.withAlpha(38),
+            color: color.withAlpha(isWinner ? 50 : 20),
             shape: BoxShape.circle,
-            border: Border.all(color: color),
+            border: Border.all(
+                color: color.withAlpha(isWinner ? 200 : 80), width: 1.5),
           ),
           child: Center(
             child: Text(symbol,
                 style: TextStyle(
                     color: color,
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold)),
           ),
         ),
-        const SizedBox(width: 6),
-        Text(name,
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500)),
+        const SizedBox(width: 5),
+        Text(
+          name,
+          style: TextStyle(
+            color: isWinner ? Colors.white : Colors.white60,
+            fontSize: 13,
+            fontWeight: isWinner ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
+        if (isWinner) ...[
+          const SizedBox(width: 3),
+          Text('👑', style: const TextStyle(fontSize: 11)),
+        ],
       ],
     );
   }
@@ -272,8 +414,8 @@ class _MiniBoardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 90,
-      height: 90,
+      width: 84,
+      height: 84,
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -291,16 +433,21 @@ class _MiniBoardWidget extends StatelessWidget {
                   : Colors.transparent;
           return Container(
             decoration: BoxDecoration(
-              color: Colors.white.withAlpha(10),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white12),
+              color: val.isNotEmpty
+                  ? color.withAlpha(20)
+                  : Colors.white.withAlpha(8),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                  color: val.isNotEmpty
+                      ? color.withAlpha(60)
+                      : Colors.white.withAlpha(15)),
             ),
             child: Center(
               child: Text(
                 val,
                 style: TextStyle(
                   color: color,
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
               ),
